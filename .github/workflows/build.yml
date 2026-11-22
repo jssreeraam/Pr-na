@@ -1,0 +1,53 @@
+name: Build APK
+on: { push: {}, workflow_dispatch: {} }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble project
+        run: |
+          B=proj/app/src/main
+          get(){ f=$(find . -path ./proj -prune -o -name "$1" -type f -print | head -1); [ -n "$f" ] || { echo "MISSING FILE: $1"; exit 1; }; mkdir -p "$2"; cp "$f" "$2/$1"; }
+          get AndroidManifest.xml $B
+          get MainActivity.java $B/java/com/prana/breath
+          get BreathWidget.java $B/java/com/prana/breath
+          get index.html $B/assets
+          get widget.xml $B/res/layout
+          get styles.xml $B/res/values
+          get colors.xml $B/res/values
+          get widget_bg.xml $B/res/drawable
+          get btn_bg.xml $B/res/drawable
+          get ic_fg.xml $B/res/drawable
+          get widget_info.xml $B/res/xml
+          get ic_launcher.xml $B/res/mipmap-anydpi-v26
+          cat > proj/settings.gradle <<'E'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "Prana"
+          include ':app'
+          E
+          cat > proj/build.gradle <<'E'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          E
+          cat > proj/gradle.properties <<'E'
+          android.useAndroidX=true
+          org.gradle.jvmargs=-Xmx2g
+          E
+          cat > proj/app/build.gradle <<'E'
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'com.prana.breath'
+              compileSdk 34
+              defaultConfig { applicationId 'com.prana.breath'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+              compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+          }
+          E
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: gradle assembleDebug --no-daemon
+        working-directory: proj
+      - uses: actions/upload-artifact@v4
+        with: { name: Prana-APK, path: proj/app/build/outputs/apk/debug/app-debug.apk }
