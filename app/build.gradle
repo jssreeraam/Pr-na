@@ -15,17 +15,21 @@ android {
     }
 
     signingConfigs {
-        debugConfig {
-            storeFile file("${rootDir}/debug.keystore")
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
+        if (file("${rootDir}/debug.keystore").exists()) {
+            debugConfig {
+                storeFile file("${rootDir}/debug.keystore")
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig signingConfigs.debugConfig
+            if (signingConfigs.findByName('debugConfig') != null) {
+                signingConfig signingConfigs.debugConfig
+            }
         }
     }
 
